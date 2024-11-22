@@ -20,10 +20,10 @@ Explore this Wiki to learn more about Holi’s features, setup instructions, and
 4. [Raw Data Preprocessing and QC](Key-Features/Data-Preprocessing-QC)
 5. [Taxonomic Classification](Key-Features/Taxonomic-Classification)
 6. [Ancient DNA Authentication](Key-Features/Ancient-DNA-Authentication)
-7. [Visualization](Key-Features/Visualization)
+7. [Organeller Visualization](Key-Features/Organel_Visualization)
 8. [Output and Reporting](Output-and-Reporting)
-    - Summary statistics  
-    - Export Formats  
+    - Summary statistics
+    - Export Formats
 9. [Configuration and Customization](Configuration-and-Customization)
     - Configurable Parameters  
     - Adding Custom Reference Databases  
