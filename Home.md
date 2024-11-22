@@ -21,7 +21,7 @@ Explore this Wiki to learn more about Holi’s features, setup instructions, and
 5. [Taxonomic Classification](Key-Features/Taxonomic-Classification)
 6. [Ancient DNA Authentication](Key-Features/Ancient-DNA-Authentication)
 7. [Organeller Visualization](Key-Features/Organel_Visualization)
-8. [Output and Reporting](Output-and-Reporting)
+8. [Final Outputs and Reportings](Outputs-and-Reportings)
     - Summary statistics
     - Export Formats
 9. [Configuration and Customization](Configuration-and-Customization)
