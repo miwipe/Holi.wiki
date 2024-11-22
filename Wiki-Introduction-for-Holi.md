@@ -10,23 +10,23 @@ Explore this Wiki to learn more about Holi’s features, setup instructions, and
 
 ## Table of Contents  
 
-1. [[Getting Started](Getting-Started)]
+1. [Getting Started](Getting-Started)
     - Installation  
     - Dependencies
     - Test Data  
-2. [[Pipeline Workflow](Pipeline-Workflow)] 
+2. [Pipeline Workflow](Pipeline-Workflow)
     - Overview  
     - Input/Output Details  
-3. [[Key Features](Key-Features)]
-    - [[Raw Data Preprocessing and QC](Key-Features/Data-Preprocessing-QC)]
-    - [[Taxonomic Classification](Key-Features/Taxonomic-Classification)]
-    - [[Ancient DNA Authentication](Key-Features/Ancient-DNA-Authentication)]
-    - [[Visualization](Key-Features/Visualization)]
-5. [[Output and Reporting](Output-and-Reporting)]
+3. [Key Features](Key-Features)
+    - [Raw Data Preprocessing and QC](Key-Features/Data-Preprocessing-QC)
+    - [Taxonomic Classification](Key-Features/Taxonomic-Classification)
+    - [Ancient DNA Authentication](Key-Features/Ancient-DNA-Authentication)
+    - [Visualization](Key-Features/Visualization)
+5. [Output and Reporting](Output-and-Reporting)
     - Summary statistics  
     - Export Formats  
-4. [[Configuration and Customization](Configuration-and-Customization)]
+4. [Configuration and Customization](Configuration-and-Customization)
     - Configurable Parameters  
     - Adding Custom Reference Databases  
-6. [[FAQs and Troubleshooting](FAQs-and-Troubleshooting)]  
-7. [[Citations and Credits](Citations-and-Credits)]
+6. [FAQs and Troubleshooting](FAQs-and-Troubleshooting)
+7. [Citations and Credits](Citations-and-Credits)
