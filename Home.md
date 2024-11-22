@@ -19,19 +19,19 @@ Explore this Wiki to learn more about Holi’s features, setup instructions, and
     - Input/Output Details  
 4. [Raw Data Preprocessing and QC](Data-Preprocessing-QC)
 5. [Taxonomic Classification](Taxonomic-Classification)
-6a. [Ancient DNA Authentication](Ancient-DNA-Authentication)
+6. [Ancient DNA Authentication](Ancient-DNA-Authentication)
     - Bam-filter
     - ngsDMG 
     - merging filtering 
-6b. [DNA damage - age models](DNA-damage-age-models)
-7. [Organeller Visualization](Key-Features/Organel_Visualization)
+7. [DNA damage - age models](DNA-damage-age-models)
+8. [Organeller Visualization](Key-Features/Organel_Visualization)
     - Choloplast example
     - Mitochondria example
-8. [Final Outputs and Reportings](Outputs-and-Reportings)
+9. [Final Outputs and Reportings](Outputs-and-Reportings)
     - Summary statistics
     - Export Formats
-9. [Configuration and Customization](Configuration-and-Customization)
+10. [Configuration and Customization](Configuration-and-Customization)
     - Configurable Parameters  
     - Adding Custom Reference Databases  
-10. [FAQs and Troubleshooting](FAQs-and-Troubleshooting)
-11. [Citations and Credits](Citations-and-Credits)
+11. [FAQs and Troubleshooting](FAQs-and-Troubleshooting)
+12. [Citations and Credits](Citations-and-Credits)
