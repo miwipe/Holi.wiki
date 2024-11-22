@@ -131,7 +131,7 @@ for file in  *.bdamage.gz.stat.gz ;  do echo "$file"; zcat "$file" | tail -n +2|
 zcat *.bdamage.gz.stat.gz | head -1 > metadmg_header.tsv
 cat metadmg_header.tsv metadmg_data2.tsv > metadmg_data_final.tsv
 
-for file in  *.comp.reassign.stats.tsv.gz  ;  do echo "$file"; zcat "$file" | awk -v filename="$file" '{print filename "\t" $0}' >> bam-filter_stats2.tsv ; done
+for file in  *.comp.reassign2.stats.tsv.gz  ;  do echo "$file"; zcat "$file" | awk -v filename="$file" '{print filename "\t" $0}' >> bam-filter_stats2.tsv ; done
 grep 'reference' bam-filter_stats2.tsv -v > bam-filter_stats2_data.tsv
 head -1 bam-filter_stats2.tsv > header.tmp
 cat header.tmp bam-filter_stats2_data.tsv > bam-filter_stats.tsv
