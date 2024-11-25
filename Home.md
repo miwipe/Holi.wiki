@@ -16,7 +16,7 @@ Explore this Wiki to learn more about Holi’s features, setup instructions, and
     - Test Data  
 2. [Pipeline Workflow](Pipeline-Workflow)
     - Overview  
-    - Input/Output Details  
+    - Input/Output Details
 4. [Raw Data Preprocessing and QC](Data-Preprocessing-QC)
 5. [Taxonomic Classification](Taxonomic-Classification)
 6. [Ancient DNA Authentication](Ancient-DNA-Authentication)
@@ -35,3 +35,4 @@ Explore this Wiki to learn more about Holi’s features, setup instructions, and
     - Adding Custom Reference Databases  
 11. [FAQs and Troubleshooting](FAQs-and-Troubleshooting)
 12. [Citations and Credits](Citations-and-Credits)
+13. [Simulating ancient (meta-)genomic data](simulating-data)
