@@ -3,11 +3,7 @@
 As the first step of taxonomic classification, we need to map our preprocessed data (ending with the suffix ``` .ppm.vs.d4.fq ``` ) against reference databases. An example command for mapping to a vertebrate mammalian database is shown below: 
 
 ```
-time cat sample.list | parallel -j 3 'bowtie2 --threads 24 -k 1000 -t -x /projects/wintherpedersen/data/refseq_30Aug2022/vertebrate_mammal/vert_mam.1 -U {}.ppm.vs.d4.fq --no-unal --mm -t | samtools view -bS - > {}.vert_mam.1.bam' &> vert_mam.1.log.txt
-.
-.
-.
-time cat sample.list | parallel -j 3 'bowtie2 --threads 24 -k 1000 -t -x /projects/wintherpedersen/data/refseq_30Aug2022/vertebrate_mammal/vert_mam.10 -U {}.ppm.vs.d4.fq --no-unal --mm -t | samtools view -bS - > {}.vert_mam.10.bam' &> vert_mam.10.log.txt
+time cat sample.list | parallel -j 3 'bowtie2 --threads 24 -k 1000 -t -x /datasets/globe_databases/holi_db/vertebrate_mammalian/20231205/vert_mam.1 -U {}.ppm.vs.d4.fq --no-unal --mm -t | samtools view -bS - > {}.vert_mam.1.bam' &> vert_mam.1.log.txt
 ```
 
 For computational time efficiency, the database is split into multiple parts. We map our data to each of the subdatabases. 
@@ -28,10 +24,6 @@ We end up with large bam files that make computation slow and memory intense. To
 
 ```
 cat sample.list | parallel -j 2 'filterBAM reassign --bam {}.vert_mam.1.bam -t 4 -i 1 -A 90 -m 20G -n 3 -o {}.vert_mam.1.reassign.bam &> {}.vert_mam.1.reassign.log.txt
-.
-.
-.
-cat sample.list | parallel -j 2 'filterBAM reassign --bam {}.vert_mam.10.bam -t 4 -i 1 -A 90 -m 20G -n 3 -o {}.vert_mam.10.reassign.bam &> {}.vert_mam.10.reassign.log.txt
 ```
 Function:
   - ```--bam ``` bam input file
