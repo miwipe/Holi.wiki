@@ -83,7 +83,7 @@ cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ng
   -``` --acc2tax ``` NCBI taxonomy file (identifies the taxon ID for each assession number)
   -``` --sim_score_low ``` minimum similarity score for an alignment to the reference (from 0 to 1)
   -``` --sim_score_high ``` maximum similarity score for an alignment to the reference (from 0 to 1)
-  -``` --how_many ``` ???
+  -``` --how_many ``` number of positions (from the 5' and the 3') included for damage estimation
   -``` --weight_type ``` ???
   -``` --fix_ncbi ``` ???
   -``` --threads ``` number of threads per run
