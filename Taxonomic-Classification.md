@@ -77,34 +77,34 @@ The command will prepare all metaDMG standard output files (see: https://github.
 ```
 cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp lca --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --acc2tax /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/combined_accession2taxid_20221112.gz --sim_score_low 0.95 --sim_score_high 1.0 --how_many 30 --weight_type 1 --fix_ncbi 0 --threads 4 --bam {}.comp.reassign2.filtered.bam --out_prefix {}.comp.reassign2.filtered'
 ```
-###Function: 
-  -``` --names ``` NCBI taxonomy file
-  -``` --nodes ``` NCBI taxonomy file
-  -``` --acc2tax ``` NCBI taxonomy file (identifies the taxon ID for each assession number)
-  -``` --sim_score_low ``` minimum similarity score for an alignment to the reference (from 0 to 1)
-  -``` --sim_score_high ``` maximum similarity score for an alignment to the reference (from 0 to 1)
-  -``` --how_many ``` number of positions (from the 5' and the 3') included for damage estimation
-  -``` --weight_type ``` ???
-  -``` --fix_ncbi ``` ???
-  -``` --threads ``` number of threads per run
-  -``` --bam ``` input bam file
+Function: 
+  - ``` --names ``` NCBI taxonomy file
+  - ``` --nodes ``` NCBI taxonomy file
+  - ``` --acc2tax ``` NCBI taxonomy file (identifies the taxon ID for each assession number)
+  - ``` --sim_score_low ``` minimum similarity score for an alignment to the reference (from 0 to 1)
+  - ``` --sim_score_high ``` maximum similarity score for an alignment to the reference (from 0 to 1)
+  - ``` --how_many ``` number of positions (from the 5' and the 3') included for damage estimation
+  - ``` --weight_type ``` ???
+  - ``` --fix_ncbi ``` ???
+  - ``` --threads ``` number of threads per run
+  - ``` --bam ``` input bam file
   -``` --out_prefix ``` output prefix
 
 The next step is to use the misincorporated bases files ({}.comp.reassign2.filtered.bdamage.gz) to extract the observed DNA damage pattern (C->T on the forward strand and G->A on the reverse strand). 
 ```
 cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp dfit {}.comp.reassign2.filtered.bdamage.gz --threads 6 --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --showfits 2 --nopt 10 --nbootstrap 20 --doboot 1 --seed 1234 --lib ds --out {}.comp.reassign2.filtered'
 ```
-###Function: 
-  -``` --threads ``` number of threads per run
-  -``` --names ``` NCBI taxonomy file
-  -``` --nodes ``` NCBI taxonomy file
-  -``` --showfits ``` definition of the beta-binomial model; here 2 ->  fits the model for both the forward (fw) and the reverse (bw) strands
-  -``` --nopt ``` ???
-  -``` --nbootstrap ``` number of bootstrap iterations
-  -``` --doboot ``` boolean for bootstrap
-  -``` --seed ``` random seed 
-  -``` --lib ``` specification of the library, either double-stranded or single-stranded 
-  -``` --out ``` output prefix
+Function: 
+  - ``` --threads ``` number of threads per run
+  - ``` --names ``` NCBI taxonomy file
+  - ``` --nodes ``` NCBI taxonomy file
+  - ``` --showfits ``` definition of the beta-binomial model; here 2 ->  fits the model for both the forward (fw) and the reverse (bw) strands
+  - ``` --nopt ``` ???
+  - ``` --nbootstrap ``` number of bootstrap iterations
+  - ``` --doboot ``` boolean for bootstrap
+  - ``` --seed ``` random seed 
+  - ``` --lib ``` specification of the library, either double-stranded or single-stranded 
+  - ``` --out ``` output prefix
 
 Next is merging the two outputs (the lca and the dfit statistics). The general input file is still the misincorporation file ending with ```.bdamage.gz```. 
 ```
