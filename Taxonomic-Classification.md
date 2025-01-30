@@ -110,11 +110,11 @@ Next is merging the two outputs (the lca and the dfit statistics). The general i
 ```
 cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp aggregate {}.comp.reassign.filtered.bdamage.gz --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --lcastat {}.comp.reassign2.filtered.stat.gz --dfit {}.comp.reassign2.filtered.dfit.gz'
 ```
-###Function:
-  -``` --names ``` NCBI taxonomy file
-  -``` --nodes ``` NCBI taxonomy file
-  -``` --lcastat ``` metaDMG LCA output file ending in ```.stat.gz```
-  -``` --dfit ``` metaDMG dfit output file ending in ```.dfit.gz```
+Function:
+  - ``` --names ``` NCBI taxonomy file
+  - ``` --nodes ``` NCBI taxonomy file
+  - ``` --lcastat ``` metaDMG LCA output file ending in ```.stat.gz```
+  - ``` --dfit ``` metaDMG dfit output file ending in ```.dfit.gz```
   
 To make the output files workable for further analysis and plotting, they are being merged and converted into TSV (tab-separated) files. All the files per sample are now merged into one. We end with two output files. First, the metaDMG data files, which include the taxonomic assignments for the reads as well as the damage profiles per identified taxonomic taxa (**metadmg_data_final.tsv**). The second output is the statistics about said alignments per reference (**bam-filter_stats.tsv**). 
 
