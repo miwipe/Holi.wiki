@@ -98,10 +98,10 @@ cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ng
   -``` --threads ``` number of threads per run
   -``` --names ``` NCBI taxonomy file
   -``` --nodes ``` NCBI taxonomy file
-  -``` --showfits ``` ???
+  -``` --showfits ``` definition of the beta-binomial model; here 2 ->  fits the model for both the forward (fw) and the reverse (bw) strands
   -``` --nopt ``` ???
-  -``` --nbootstrap ``` ???
-  -``` --doboot ``` ???
+  -``` --nbootstrap ``` number of bootstrap iterations
+  -``` --doboot ``` boolean for bootstrap
   -``` --seed ``` random seed 
   -``` --lib ``` specification of the library, either double-stranded or single-stranded 
   -``` --out ``` output prefix
