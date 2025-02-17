@@ -20,10 +20,24 @@ The output from ```bowtie2``` is in SAM format and will be piped to samtools to 
 
 ## 2. Filtering
 
-We end up with large bam files that make computation slow and memory intense. To minimise time and computational resources, we will filter the BAM files using filterBAM for each sample mapped against each database. Exemplary as before: 
+We end up with large bam files that make computation slow and memory intense. Often the bam file header are too large to merge all bam-files together. The headers can be minimised (by deleting all entries that don't have associated mappings) using compressbam from metaDMG. Exemplary as before: 
 
 ```
-cat sample.list | parallel -j 2 'filterBAM reassign --bam {}.vert_mam.1.bam -t 4 -i 1 -A 90 -m 20G -n 3 -o {}.vert_mam.1.reassign.bam &> {}.vert_mam.1.reassign.log.txt
+cat sample.list | parallel -j 2 'metaDMG-cpp/misc/compressbam --threads 12 --input "{}.vert_mam.1.bam" --output "{}.vert_mam.1.compress.bam" 
+```
+Function:
+  - ```--input ``` bam input file
+  - ```--output ``` output bam file 
+  
+
+Afterwards, we merge all compressed bam files for one sample with ``` samtools ``` to one bam file.
+
+```
+time cat sample.list | parallel -j 2 'samtools merge  {}.*.compress.bam {}.comp.compress.bam -@ 24'
+``` 
+The next step is to complete a filtering step for each BAM file per sample ID. The first filter uses an EM-algorithm to decide on the best or set of best alignments (see: https://github.com/genomewalker/bam-filter)
+``` 
+cat sample.list | parallel -j 2 'filterBAM reassign --bam {}.comp.compress.bam -t 4 -i 0 -A 92 -m 20G -n 10 -o {}.comp.reassign.bam  &> {}.comp.reassign.log.txt'
 ```
 Function:
   - ```--bam ``` bam input file
@@ -34,27 +48,9 @@ Function:
   - ```-n ``` minimum read count per reference 
   - ```-o ``` output bam 
 
-Afterwards, we merge all remaining bam files for one sample with ``` samtools ``` to one bam file.
-
+The filtering step for filterBAM provides statistic outputs for further analysis:
 ```
-time cat sample.list | parallel -j 2 'samtools merge  {}.*.reassign.bam {}.comp.reassign.bam -@ 24'
-``` 
-The next step is to complete a second filtering step for each BAM file per sample ID. The first filter uses an EM-algorithm to decide on the best or set of best alignments (see: https://github.com/genomewalker/bam-filter)
-``` 
-cat sample.list | parallel -j 2 'filterBAM reassign --bam {}.comp.reassign.bam -t 4 -i 0 -A 92 -m 20G -n 10 -o {}.comp.reassign2.bam  &> {}.comp.reassign2.log.txt'
-```
-Function:
-  - ```--bam ``` bam input file
-  - ```-t ``` number of threads 
-  - ```-i ``` number of iterations for the EM-algorithm 
-  - ```-A ``` minimum of read ANI (Average Nucleotide Identity)
-  - ```-m ``` maximum memory allocation for sorting (per thread)
-  - ```-n ``` minimum read count per reference 
-  - ```-o ``` output bam 
-
-The second filtering step for filterBAM provides statistic outputs for further analysis:
-```
-cat sample.list | parallel -j 5 'filterBAM filter -e 0.6 -m 8G -t 4 -n 10 -A 92 -a 95 -N --bam {}.comp.reassign2.bam --stats {}.comp.reassign2.stats.tsv.gz --stats-filtered {}.comp.reassign2.stats-filtered.tsv.gz --bam-filtered {}.comp.reassign2.filtered.bam'
+cat sample.list | parallel -j 5 'filterBAM filter -e 0.6 -m 8G -t 4 -n 10 -A 92 -a 95 -N --bam {}.comp.reassign.bam --stats {}.comp.reassign.stats.tsv.gz --stats-filtered {}.comp.reassign.stats-filtered.tsv.gz --bam-filtered {}.comp.reassign.filtered.bam'
 ```
 Function:
   - ```-e ``` minimum normalised entropy for a read (**Note: how is it calculated?)**
@@ -75,7 +71,7 @@ The next step is to run the LCA (lowest common ancestor) algorithm to assign the
 
 The command will prepare all metaDMG standard output files (see: https://github.com/metaDMG-dev/metaDMG-cpp).
 ```
-cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp lca --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --acc2tax /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/combined_accession2taxid_20221112.gz --sim_score_low 0.95 --sim_score_high 1.0 --how_many 30 --weight_type 1 --fix_ncbi 0 --threads 4 --bam {}.comp.reassign2.filtered.bam --out_prefix {}.comp.reassign2.filtered'
+cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp lca --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --acc2tax /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/combined_accession2taxid_20221112.gz --sim_score_low 0.95 --sim_score_high 1.0 --how_many 30 --weight_type 1 --fix_ncbi 0 --threads 4 --bam {}.comp.reassign.filtered.bam --out_prefix {}.comp.reassign.filtered'
 ```
 Function: 
   - ``` --names ``` NCBI taxonomy file
@@ -90,9 +86,9 @@ Function:
   - ``` --bam ``` input bam file
   -``` --out_prefix ``` output prefix
 
-The next step is to use the misincorporated bases files ({}.comp.reassign2.filtered.bdamage.gz) to extract the observed DNA damage pattern (C->T on the forward strand and G->A on the reverse strand). 
+The next step is to use the misincorporated bases files ({}.comp.reassign.filtered.bdamage.gz) to extract the observed DNA damage pattern (C->T on the forward strand and G->A on the reverse strand). 
 ```
-cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp dfit {}.comp.reassign2.filtered.bdamage.gz --threads 6 --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --showfits 2 --nopt 10 --nbootstrap 20 --doboot 1 --seed 1234 --lib ds --out {}.comp.reassign2.filtered'
+cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp dfit {}.comp.reassign2.filtered.bdamage.gz --threads 6 --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --showfits 2 --nopt 10 --nbootstrap 20 --doboot 1 --seed 1234 --lib ds --out {}.comp.reassign.filtered'
 ```
 Function: 
   - ``` --threads ``` number of threads per run
@@ -108,7 +104,7 @@ Function:
 
 Next is merging the two outputs (the lca and the dfit statistics). The general input file is still the misincorporation file ending with ```.bdamage.gz```. 
 ```
-cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp aggregate {}.comp.reassign.filtered.bdamage.gz --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --lcastat {}.comp.reassign2.filtered.stat.gz --dfit {}.comp.reassign2.filtered.dfit.gz'
+cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp aggregate {}.comp.reassign.filtered.bdamage.gz --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --lcastat {}.comp.reassign.filtered.stat.gz --dfit {}.comp.reassign.filtered.dfit.gz'
 ```
 Function:
   - ``` --names ``` NCBI taxonomy file
@@ -123,7 +119,7 @@ for file in  *.bdamage.gz.stat.gz ;  do echo "$file"; zcat "$file" | tail -n +2|
 zcat *.bdamage.gz.stat.gz | head -1 > metadmg_header.tsv
 cat metadmg_header.tsv metadmg_data2.tsv > metadmg_data_final.tsv
 
-for file in  *.comp.reassign2.stats.tsv.gz  ;  do echo "$file"; zcat "$file" | awk -v filename="$file" '{print filename "\t" $0}' >> bam-filter_stats2.tsv ; done
+for file in  *.comp.reassign.stats.tsv.gz  ;  do echo "$file"; zcat "$file" | awk -v filename="$file" '{print filename "\t" $0}' >> bam-filter_stats2.tsv ; done
 grep 'reference' bam-filter_stats2.tsv -v > bam-filter_stats2_data.tsv
 head -1 bam-filter_stats2.tsv > header.tmp
 cat header.tmp bam-filter_stats2_data.tsv > bam-filter_stats.tsv
