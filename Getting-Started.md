@@ -1,5 +1,7 @@
 # Getting started
 
+For nearly all steps, we will be working in a command line interface, all steps below has been tested on a Mac Book Pro and Linux server.  
+
 We will use [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html) to install and manage our tools when possible.  
 
 Conda is an open-source package and environment management system that simplifies software installation and dependency management, particularly for Python and data science applications. It allows users to install, update, and manage software packages while also enabling the creation of isolated environments to prevent conflicts between dependencies. Conda supports multiple programming languages, including Python and R, making it a versatile tool for scientific computing. Users can create a new environment with a specific Python version, activate it, and install necessary packages with simple commands. This approach ensures reproducibility and flexibility in managing different projects with varying requirements.
