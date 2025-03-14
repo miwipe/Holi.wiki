@@ -1,6 +1,12 @@
+# Getting started
 
-Create two (acad-euks_1 and acad-euks_2) environment files and here after the corresponding conda environment. 
-First use a text editor in the terminal, it could be vi/vim/nano, copy and paste the content in the box below and save the file as acad-euks_1.yaml. 
+We will use [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html) to install and manage our tools when possible.  
+
+Conda is an open-source package and environment management system that simplifies software installation and dependency management, particularly for Python and data science applications. It allows users to install, update, and manage software packages while also enabling the creation of isolated environments to prevent conflicts between dependencies. Conda supports multiple programming languages, including Python and R, making it a versatile tool for scientific computing. Users can create a new environment with a specific Python version, activate it, and install necessary packages with simple commands. This approach ensures reproducibility and flexibility in managing different projects with varying requirements.
+
+
+Let's create two (env_1 and env_2) environment files and hereafter the corresponding conda environment. 
+First, use a text editor in the terminal, it could be vi/vim/nano, copy and paste the content in the box below and save the file as env_1.yaml. 
 
 **env_1**
 ```
@@ -74,7 +80,7 @@ ngsLCA https://github.com/miwipe/ngsLCA
 Euka https://github.com/grenaud/vgan
 ```
 
-The dataset we are going to play with is downscaled from raw data, and 10 mill. reads were extracted from a QCed, dereplicated, low complexity trimmed fastq file. It has further been spiced up with a few surprises. Raw data can be downloaded here. But please don
+Below are a single sample (paired-end) data for tests.
 ```
 ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR104/077/ERR10493277/ERR10493277_1.fastq.gz
 ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR104/077/ERR10493277/ERR10493277_2.fastq.gz
