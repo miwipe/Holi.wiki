@@ -1,6 +1,6 @@
-# Welcome to the Holi Wiki  
+# Welcome to the Holi wiki  
 
-**OBS this is still under development**
+**OBS this is still under development March 17 2025**
 
 **Holi** (Holistic Ancient eDNA Pipeline) is an all-in-one bioinformatics framework specifically designed to process, analyze, and visualize ancient metagenomic data. It caters to the unique challenges of ancient eDNA (aeDNA), such as fragmentation, contamination, and damage, enabling better and more reliable taxonomic classification and authenticity assessment.  
 
