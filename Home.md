@@ -26,7 +26,7 @@ Explore this Wiki to learn more about Holi’s features, setup instructions, and
     - ngsDMG 
     - merging filtering 
 7. [DNA damage - age models](DNA-damage-age-models)
-8. [Organeller Visualization](Key-Features/Organel_Visualization)
+8. [Organeller Visualization](Organel-Visualization)
     - Choloplast example
     - Mitochondria example
 9. [Final Outputs and Reportings](Outputs-and-Reportings)
