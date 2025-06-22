@@ -9,5 +9,4 @@ DNA damage patterns (e.g., cytosine deamination)
 Genome coverage and coverage evenness
 This comprehensive approach makes Holi a powerful tool for ancient DNA researchers, enabling robust taxonomic classification and authenticity assessment.
 
-
-add figure here of the first key features
+![Workflow diagram of the Holi pipeline](figures/Holi_Workflow2025.png)
