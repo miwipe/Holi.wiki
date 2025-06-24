@@ -44,3 +44,5 @@ Below is a single sample (paired-end) data for testing the pipeline.
 ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR104/077/ERR10493277/ERR10493277_1.fastq.gz
 ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR104/077/ERR10493277/ERR10493277_2.fastq.gz
 ```
+
+You are now set to continue with building an indexed database 
