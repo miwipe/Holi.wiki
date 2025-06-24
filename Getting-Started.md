@@ -18,29 +18,28 @@ Let's create the conda environment using the holi.yml environment file from the 
 
 Lets create both environments (NOTE! that each will take a bit of time ~5 min)! 
 ```
-conda env create -f env_1.yaml
-conda env create -f env_2.yaml
+conda env create -f holi.yml
 ```
-and then activate the first environment
+and then activate the environment
 ```
-conda activate env_1.yaml
+conda activate holi.yml
 ```
 
-Lastly, we will install bam-filter in the env_1 using pip
+We then install bam-filter in the holi using pip
 ```
 pip install bam-filter
 ```
 
-For your information we have also installed the following programmes that are not part of the conda packages:
+For your information we have also installed the following programmes that are not part of the conda packages and needs manual installation:
 ```
 pathPhynder https://github.com/ruidlpm/pathPhynder
-Bamcov https://github.com/fbreitwieser/bamcov
+bamcov https://github.com/fbreitwieser/bamcov
 metaDMG-cpp https://github.com/metaDMG-dev/metaDMG-cpp
 ngsLCA https://github.com/miwipe/ngsLCA
 Euka https://github.com/grenaud/vgan
 ```
 
-Below are a single sample (paired-end) data for tests.
+Below is a single sample (paired-end) data for testing the pipeline.
 ```
 ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR104/077/ERR10493277/ERR10493277_1.fastq.gz
 ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR104/077/ERR10493277/ERR10493277_2.fastq.gz
