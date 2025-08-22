@@ -41,7 +41,10 @@ done"
 cat sample.list | parallel -j 3 "samtools merge -@ 10 -f {}.gtdb.merged.bam {}.gtdb.*.sorted.bam"
 
 ```
-After the 
+The goal is to extract all reads from the original fastq file that map to/are assigned to the GTDB taxa Virus, Bacteria or Archaea, with a certain amount of similarity. Our bash script implemented two ways of identifying these reads. 
+
+###1. LCA assignment with metaDMG
+The 
 
 
 
