@@ -1,12 +1,15 @@
 ## 1. Mapping 
 
-As the first step of taxonomic classification, we need to map our preprocessed data (ending with the suffix ``` .ppm.vs.d4.fq ``` ) against reference databases. An example command for mapping to a vertebrate mammalian database is shown below: 
+As the first step of taxonomic classification, we need to map our preprocessed and prefiltered data (ending with the suffix ``` .euk.fastq.gz ``` ) against the eukaryotic reference databases. Our database is seperatede into multiple different chunks an example command is below: 
 
 ```
-time cat sample.list | parallel -j 3 'bowtie2 --threads 24 -k 1000 -t -x /datasets/globe_databases/holi_db/vertebrate_mammalian/20231205/vert_mam.1 -U {}.ppm.vs.d4.fq --no-unal --mm -t | samtools view -bS - > {}.vert_mam.1.bam' &> vert_mam.1.log.txt
-```
-
-For computational time efficiency, the database is split into multiple parts. We map our data to each of the subdatabases. 
+for db in {1..129}; do
+    cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "bowtie2 --threads $THREADS -k 1000 -t \
+      -x $DB_PATH.$db.fas.gz -U $EUK_OUT/{}.euk.fastq.gz --no-unal --mm -t | \
+      samtools view -bS - > $EUK_OUT/{}.euk.$db.bam 2> $EUK_OUT/eukaryota.$db.log.txt"
+    check_success "Mapping to eukaryote database part $db"
+done
+``` 
 Function: 
   - ```--threads ``` number of allocated threads
   - ``` -k ``` number of valid alignments per read, sorted based on alignment score (Note: every alignment after the first has a SAM 'secondary' bit (which equals 256) set in its FLAGS field (see: https://bowtie-bio.sourceforge.net/bowtie2/manual.shtml) 
@@ -20,24 +23,36 @@ The output from ```bowtie2``` is in SAM format and will be piped to samtools to 
 
 ## 2. Filtering
 
-We end up with large bam files that make computation slow and memory intense. Often the bam file header are too large to merge all bam-files together. The headers can be minimised (by deleting all entries that don't have associated mappings) using compressbam from metaDMG. Exemplary as before: 
+We end up with large bam files that make computation slow and memory-intensive. Often the bam file header are too large to merge all bam-files together. The headers can be minimised (by deleting all entries that don't have associated mappings) using compressbam from metaDMG. Exemplary as before: 
 
 ```
-cat sample.list | parallel -j 2 'metaDMG-cpp/misc/compressbam --threads 12 --input "{}.vert_mam.1.bam" --output "{}.vert_mam.1.compress.bam" 
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "for bam in $EUK_OUT/{}*.bam; do \
+  /projects/wintherpedersen/apps/metaDMG_14jun24/metaDMG-cpp/misc/compressbam --threads 12 --input \$bam --output $EUK_OUT/$(basename \$bam .bam).comp.bam; \
+done"
 ```
 Function:
   - ```--input ``` bam input file
   - ```--output ``` output bam file 
   
 
-Afterwards, we merge all compressed bam files for one sample with ``` samtools ``` to one bam file.
+Afterwards, we sort and merge all compressed bam files for one sample with ``` samtools ``` to one bam file. Afterwards we compress them again for easier handling downstream.
 
 ```
-time cat sample.list | parallel -j 2 'samtools merge  {}.*.compress.bam {}.comp.compress.bam -@ 24'
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "for bam in $EUK_OUT/{}*.bam; do \
+  sorted_bam=\$MICROB_OUT/$(basename \$bam .bam).sorted.bam; \
+  samtools sort -n -@ $THREADS -m 4G -o \$sorted_bam \$bam; \
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "samtools merge -@ $THREADS -n -f $EUK_OUT/{}.comp.sam.gz $EUK_OUT/{}*.sorted.bam"
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "/projects/wintherpedersen/apps/metaDMG_14jun24/metaDMG-cpp/misc/compressbam --threads 12 --input $EUK_OUT/{}.comp.sam.gz --output $EUK_OUT/{}.comp.bam"
+
+done"
 ``` 
 The next step is to complete a filtering step for each BAM file per sample ID. The first filter uses an EM-algorithm to decide on the best or set of best alignments (see: https://github.com/genomewalker/bam-filter)
 ``` 
-cat sample.list | parallel -j 2 'filterBAM reassign --bam {}.comp.compress.bam -t 4 -i 0 -A 92 -m 20G -n 10 -o {}.comp.reassign.bam  &> {}.comp.reassign.log.txt'
+cat "$SAMPLE_LIST" | parallel -j 1 "filterBAM reassign \
+      --bam $EUK_OUT/{}.sort.comp.bam -t 4 -i 0 -A 92 -M 30G -m 5G -n 10 -s 0.0 \
+      --squarem-min-improvement 0.001 --squarem-max-step-factor 2.0 \
+      -o $EUK_OUT/{}.comp.reassign.bam &> $EUK_OUT/{}.comp.reassign.log.txt"
+
 ```
 Function:
   - ```--bam ``` bam input file
@@ -46,11 +61,19 @@ Function:
   - ```-A ``` minimum of read ANI (Average Nucleotide Identity)
   - ```-m ``` maximum memory allocation for sorting (per thread)
   - ```-n ``` minimum read count per reference 
+  - ```-s ``` scaling factor with 0.0, we retain all alignments
+  - ```--squarem-min-improvment``` parameter adjustments for the EM-algorithm 
+  - ```--squarem-max-step-factor``` parameter adjustments for the EM-algorithm
   - ```-o ``` output bam 
 
 The filtering step for filterBAM provides statistic outputs for further analysis:
 ```
-cat sample.list | parallel -j 5 'filterBAM filter -e 0.6 -m 8G -t 4 -n 10 -A 92 -a 95 -N --bam {}.comp.reassign.bam --stats {}.comp.reassign.stats.tsv.gz --stats-filtered {}.comp.reassign.stats-filtered.tsv.gz --bam-filtered {}.comp.reassign.filtered.bam'
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "filterBAM filter \
+      -e 0.6 -m 8G -t 12 -n 10 -A 92 -a 95 -N \
+      --bam $EUK_OUT/{}.comp.reassign.bam \
+      --stats $EUK_OUT/{}.comp.reassign.stats.tsv.gz \
+      --stats-filtered $EUK_OUT/{}.comp.reassign.stats-filtered.tsv.gz \
+      --bam-filtered $EUK_OUT/{}.comp.reassign.filtered.bam"
 ```
 Function:
   - ```-e ``` minimum normalised entropy for a read (**Note: how is it calculated?)**
@@ -71,7 +94,13 @@ The next step is to run the LCA (lowest common ancestor) algorithm to assign the
 
 The command will prepare all metaDMG standard output files (see: https://github.com/metaDMG-dev/metaDMG-cpp).
 ```
-cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp lca --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --acc2tax /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/combined_accession2taxid_20221112.gz --sim_score_low 0.95 --sim_score_high 1.0 --how_many 30 --weight_type 1 --fix_ncbi 0 --threads 4 --bam {}.comp.reassign.filtered.bam --out_prefix {}.comp.reassign.filtered'
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "/projects/wintherpedersen/apps/metaDMG_28Nov24/metaDMG-cpp lca \
+  --names $TAX_PATH_NCBI/taxdump/names.dmp \
+  --nodes $TAX_PATH_NCBI/taxdump/nodes.dmp \
+  --acc2tax <(zcat $TAX_PATH_NCBI/*.acc2taxid.gz) \
+  --sim_score_low 0.95 --sim_score_high 1.0 --how_many 15 --weight_type 0 \
+  --fix_ncbi 0 --threads 10 --filtered_acc2tax $EUK_OUT/{}.acc2tax \
+  --bam $EUK_OUT/{}.sort.comp.reassign.filtered.bam --out_prefix $EUK_OUT/{}.sort.comp.reassign.filtered"
 ```
 Function: 
   - ``` --names ``` NCBI taxonomy file
@@ -80,15 +109,21 @@ Function:
   - ``` --sim_score_low ``` minimum similarity score for an alignment to the reference (from 0 to 1)
   - ``` --sim_score_high ``` maximum similarity score for an alignment to the reference (from 0 to 1)
   - ``` --how_many ``` number of positions (from the 5' and the 3') included for damage estimation
-  - ``` --weight_type ``` ???
-  - ``` --fix_ncbi ``` ???
+  - ``` --weight_type ``` LCA weightning
+  - ``` --fix_ncbi ``` fixing NCBI taxonomy namees
   - ``` --threads ``` number of threads per run
   - ``` --bam ``` input bam file
   -``` --out_prefix ``` output prefix
 
 The next step is to use the misincorporated bases files ({}.comp.reassign.filtered.bdamage.gz) to extract the observed DNA damage pattern (C->T on the forward strand and G->A on the reverse strand). 
 ```
-cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp dfit {}.comp.reassign2.filtered.bdamage.gz --threads 6 --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --showfits 2 --nopt 10 --nbootstrap 20 --doboot 1 --seed 1234 --lib ds --out {}.comp.reassign.filtered'
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "/projects/wintherpedersen/apps/metaDMG_28Nov24/metaDMG-cpp dfit \
+	  $EUK_OUT/{}.sort.comp.reassign.filtered.bdamage.gz --threads 6 \
+	  --names $TAX_PATH_NCBI/taxdump/names.dmp \
+	  --nodes $TAX_PATH_NCBI/taxdump/nodes.dmp \
+      --showfits 2 --nopt 10 \
+      --nbootstrap 20 --doboot 1 --seed 1234 --lib ds \
+      --out_prefix $EUK_OUT/{}.sort.comp.reassign.filtered"
 ```
 Function: 
   - ``` --threads ``` number of threads per run
@@ -104,7 +139,11 @@ Function:
 
 Next is merging the two outputs (the lca and the dfit statistics). The general input file is still the misincorporation file ending with ```.bdamage.gz```. 
 ```
-cat sample.list | parallel -j 10 '/projects/lundbeck/people/npl206/programmes/ngsDMG/metaDMG-cpp/metaDMG-cpp aggregate {}.comp.reassign.filtered.bdamage.gz --nodes /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/nodes.dmp --names /projects/wintherpedersen/data/ncbi_taxonomy_01Oct2022/names.dmp --lcastat {}.comp.reassign.filtered.stat.gz --dfit {}.comp.reassign.filtered.dfit.gz'
+cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "/projects/wintherpedersen/apps/metaDMG_28Nov24/metaDMG-cpp aggregate \
+	  $EUK_OUT/{}.sort.comp.reassign.filtered.bdamage.gz \
+	 --names $TAX_PATH_NCBI/taxdump/names.dmp \
+      --nodes $TAX_PATH_NCBI/taxdump/nodes.dmp \
+      --lcastat $EUK_OUT/{}.sort.comp.reassign.filtered.stat.gz --dfit $EUK_OUT/{}.sort.comp.reassign.filtered.dfit.gz --out_prefix $EUK_OUT/{}.sort.comp.reassign.filtered.agg"
 ```
 Function:
   - ``` --names ``` NCBI taxonomy file
