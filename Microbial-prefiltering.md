@@ -56,17 +56,17 @@ cat "$SAMPLE_LIST" | parallel -j 3 "/projects/wintherpedersen/apps/metaDMG_28Nov
 	  --bam {}.gtdb.merged.bam --out_prefix {}"
 ```
 Function:
-  ```--names ``` NCBI names file, available via the NCBI taxdump, needs to represent the DB
-  ```--nodes ``` NCBI nodes file, available via the NCBI taxdump, needs to represent the DB
-  ```--acc2tax ``` NCBI accession to taxid file, available via the NCBI taxdump, needs to represent the DB
-  ```sim_score_low ``` The lower limit allowed for similarity between the read and the reference
-  ```sim_score_high ``` The upper limit allowed for similarity between the read and the reference
-  ```--how_many ``` Number of bases reported for the damage estimation
-  ```--weight_type ``` Weighted LCA 
-  ```--fix_ncbi ``` Fix NCBI taxonomy entries
-  ```--threads ``` Number of threads given 
-  ```--bam ``` bamfile input 
-  ```--out_prefix ``` output prefix
+  - ```--names ``` NCBI names file, available via the NCBI taxdump, needs to represent the DB
+  - ```--nodes ``` NCBI nodes file, available via the NCBI taxdump, needs to represent the DB
+  - ```--acc2tax ``` NCBI accession to taxid file, available via the NCBI taxdump, needs to represent the DB
+  - ```sim_score_low ``` The lower limit allowed for similarity between the read and the reference
+  - ```sim_score_high ``` The upper limit allowed for similarity between the read and the reference
+  - ```--how_many ``` Number of bases reported for the damage estimation
+  - ```--weight_type ``` Weighted LCA 
+  - ```--fix_ncbi ``` Fix NCBI taxonomy entries
+  - ```--threads ``` Number of threads given 
+  - ```--bam ``` bamfile input 
+  - ```--out_prefix ``` output prefix
 
 Following the LCA assignment, we can extract all reads that are assigned to Archaea, Virus or Bacteria and extract them from all available reads to get the reads only that have not mapped to the GTDB or were assigned to a eukaryotic clade.
  
@@ -105,7 +105,7 @@ parallel -j "$THREADSP" "getRTax --bam '$MICROB_OUT'/{}.bam -T $TAX_PATH_BAC/ -r
 	
 	parallel -j "$THREADSP" "seqtk subseq {}.ppm.vs.d4.fq.gz $EUK_OUT/{}.euk_reads.txt | gzip > $EUK_OUT/{}.euk.fastq.gz" :::: "$SAMPLE_LIST"
 ```
-The extraction of the eukaryotic and unmapped reads to create a new FASTQ file for the eukaryotic mapping stays the same as in the LCA assignment approach. With the new FASTQ file, we continue our mapping as described in (Taxonomic Classification)[Taxonomic Classification].
+The extraction of the eukaryotic and unmapped reads to create a new FASTQ file for the eukaryotic mapping stays the same as in the LCA assignment approach. With the new FASTQ file, we continue our mapping as described in Taxonomic Classification.
  
 
 
