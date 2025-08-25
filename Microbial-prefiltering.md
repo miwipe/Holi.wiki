@@ -44,7 +44,68 @@ cat sample.list | parallel -j 3 "samtools merge -@ 10 -f {}.gtdb.merged.bam {}.g
 The goal is to extract all reads from the original fastq file that map to/are assigned to the GTDB taxa Virus, Bacteria or Archaea, with a certain amount of similarity. Our bash script implemented two ways of identifying these reads. 
 
 ###1. LCA assignment with metaDMG
-The 
+The first way to identify all reads that mapped to the GTDB and were classified to from the taxa Virus, Bacteria or Archaea is to use an LCA assignment with metaDMG. 
 
+```
+cat "$SAMPLE_LIST" | parallel -j 3 "/projects/wintherpedersen/apps/metaDMG_28Nov24/metaDMG-cpp lca \
+	  --names '$TAX_PATH_BAC'/names.dmp \
+	  --nodes '$TAX_PATH_BAC'/nodes.dmp \
+	  --acc2tax '$TAX_PATH_BAC'/../hires-organelles-viruses-smags.acc2tax.gz \
+	  --sim_score_low 0.92 --sim_score_high 1.0 --how_many 15 --weight_type 0 \
+	  --fix_ncbi 0 --threads 10 \
+	  --bam {}.gtdb.merged.bam --out_prefix {}"
+```
+Function:
+  ```--names ``` NCBI names file, available via the NCBI taxdump, needs to represent the DB
+  ```--nodes ``` NCBI nodes file, available via the NCBI taxdump, needs to represent the DB
+  ```--acc2tax ``` NCBI accession to taxid file, available via the NCBI taxdump, needs to represent the DB
+  ```sim_score_low ``` The lower limit allowed for similarity between the read and the reference
+  ```sim_score_high ``` The upper limit allowed for similarity between the read and the reference
+  ```--how_many ``` Number of bases reported for the damage estimation
+  ```--weight_type ``` Weighted LCA 
+  ```--fix_ncbi ``` Fix NCBI taxonomy entries
+  ```--threads ``` Number of threads given 
+  ```--bam ``` bamfile input 
+  ```--out_prefix ``` output prefix
+
+Following the LCA assignment, we can extract all reads that are assigned to Archaea, Virus or Bacteria and extract them from all available reads to get the reads only that have not mapped to the GTDB or were assigned to a eukaryotic clade.
+ 
+```
+	cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "zgrep -i -E 'Archaea|virus|bacteria' $MICROB_OUT/{}.lca.gz | cut -f1 > $MICROB_OUT/{}.bact_reads.txt" 
+
+	cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "seqtk subseq {}.ppm.vs.d4.fq.gz $MICROB_OUT/{}.bact_reads.txt | gzip > $MICROB_OUT/{}.bact_reads.fq.gz"
+
+	cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "zcat {}.ppm.vs.d4.fq.gz | awk 'NR%4==1 {print substr($0, 2)}' > $MICROB_OUT/{}.all_reads.txt"
+
+	cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "comm -23 <(sort $MICROB_OUT/{}.all_reads.txt) <(sort $MICROB_OUT/{}.bact_reads.txt) > $EUK_OUT/{}.euk_reads.txt"
+
+	cat "$SAMPLE_LIST" | parallel -j "$THREADSP" "seqtk subseq {}.ppm.vs.d4.fq.gz $EUK_OUT/{}.euk_reads.txt | gzip > $EUK_OUT/{}.euk.fastq.gz"
+```
+
+Optionally, one can add a filterBAM step before the LCA assignment. Using ```bamfilter reassign``` and/or ```bamfilter filter``` would make the filtering more strict, meaning one would be left with more reads for the eukaryotic mapping.
+
+###2. Mapping and taxonomic identification with getRtax
+The second option is to identify all reads to Archaea, Virus and Bacteria right after mapping with the tool getRtax(https://github.com/genomewalker/get-reads-taxonomy). This tool needs a TSV file that links the accession number to their taxonomy. 
+
+```
+parallel -j "$THREADSP" "getRTax --bam '$MICROB_OUT'/{}.bam -T $TAX_PATH_BAC/ -r '{\"domain\":[\"d__Bacteria\", \"d__Archaea\", \"d__Viruses\"]}' --threads 8 --unique --only-read-ids -p '$RESULT_PATH'/{}.bact_reads.txt" :::: "$SAMPLE_LIST"
+
+	parallel -j "$THREADSP" "zcat $MICROB_OUT/{}.bact_reads.txt* > $MICROB_OUT/{}.bact_reads_all.txt" :::: "$SAMPLE_LIST"
+
+	parallel -j "$THREADSP" "seqtk subseq {}.ppm.vs.d4.fq.gz $MICROB_OUT/{}.bact_reads_all.txt | gzip > $MICROB_OUT/{}.bact_reads.fq.gz" :::: "$SAMPLE_LIST"
+
+	parallel -j "$THREADSP" "zcat {}.ppm.vs.d4.fq.gz | awk 'NR%4==1 {split(substr(\$0, 2), a, \" \"); print a[1]}' > $MICROB_OUT/{}.all_reads.txt" :::: "$SAMPLE_LIST"
+
+	parallel -j "$THREADSP" "sort $MICROB_OUT/{}.all_reads.txt > $MICROB_OUT/{}.all_reads.sorted.txt" :::: "$SAMPLE_LIST"
+	parallel -j "$THREADSP" "sort $MICROB_OUT/{}.bact_reads_all.txt > $MICROB_OUT/{}.bact_reads_all.sorted.txt" :::: "$SAMPLE_LIST"
+
+
+	parallel -j "$THREADSP" "comm -23 $MICROB_OUT/{}.all_reads.sorted.txt $MICROB_OUT/{}.bact_reads_all.sorted.txt > $EUK_OUT/{}.euk_reads.txt" :::: "$SAMPLE_LIST"
+
+	
+	parallel -j "$THREADSP" "seqtk subseq {}.ppm.vs.d4.fq.gz $EUK_OUT/{}.euk_reads.txt | gzip > $EUK_OUT/{}.euk.fastq.gz" :::: "$SAMPLE_LIST"
+```
+The extraction of the eukaryotic and unmapped reads to create a new FASTQ file for the eukaryotic mapping stays the same as in the LCA assignment approach. With the new FASTQ file we continue our mapping as described in (Taxonomic classification)[Taxonomic classification].
+ 
 
 
