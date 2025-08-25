@@ -6,7 +6,7 @@ cat sample.list | parallel -j 3 "bowtie2 --threads 6 -k 1000 -D 15 -R 2 -N 1 -L 
 ```
 
 The microbial mapping is using the GTDB(https://gtdb.ecogenomic.org/), which is a curated database for microbial organisms. 
-For computational time efficiency, the database is split into multiple parts. We map our data to each of the subdatabases, here we portray one database for the example. 
+For computational time efficiency, the database is split into multiple parts. We map our data to each of the subdatabases; here, we portray one database for the example. 
 Function: 
   - ```--threads ``` number of allocated threads
   - ``` -k ``` number of valid alignments per read, sorted based on alignment score (Note: every alignment after the first has a SAM 'secondary' bit (which equals 256) set in its FLAGS field (see: https://bowtie-bio.sourceforge.net/bowtie2/manual.shtml) 
@@ -105,7 +105,7 @@ parallel -j "$THREADSP" "getRTax --bam '$MICROB_OUT'/{}.bam -T $TAX_PATH_BAC/ -r
 	
 	parallel -j "$THREADSP" "seqtk subseq {}.ppm.vs.d4.fq.gz $EUK_OUT/{}.euk_reads.txt | gzip > $EUK_OUT/{}.euk.fastq.gz" :::: "$SAMPLE_LIST"
 ```
-The extraction of the eukaryotic and unmapped reads to create a new FASTQ file for the eukaryotic mapping stays the same as in the LCA assignment approach. With the new FASTQ file we continue our mapping as described in (Taxonomic classification)[Taxonomic classification].
+The extraction of the eukaryotic and unmapped reads to create a new FASTQ file for the eukaryotic mapping stays the same as in the LCA assignment approach. With the new FASTQ file, we continue our mapping as described in (Taxonomic Classification)[Taxonomic Classification].
  
 
 
