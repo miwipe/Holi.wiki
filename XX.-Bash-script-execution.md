@@ -118,15 +118,15 @@ Monitor:
 ```
     tail -f holi.run.log
 ```
-Option D: Slurm batch job (recommended on HPC)
+Option D: Slurm batch job (recommended on HPC, please note, this script is suboptimal as a slurm discpatch job, and a proper setup up should be created instead!)
 
 Create `run_holi.slurm`:
 ```
     cat > run_holi.slurm <<'EOF'
     #!/bin/bash
     #SBATCH --job-name=holi
-    #SBATCH --cpus-per-task=24
-    #SBATCH --mem=64G
+    #SBATCH --cpus-per-task=80
+    #SBATCH --mem=500G
     #SBATCH --time=24:00:00
     #SBATCH --output=holi.%j.out
     #SBATCH --error=holi.%j.err
