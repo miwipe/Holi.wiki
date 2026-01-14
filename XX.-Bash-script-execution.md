@@ -1,25 +1,3 @@
-Your script looks **functionally consistent now** ✅ (flags are defined + parsed correctly, and the “skip-*cleanup” logic is coherent). The only remaining small mismatch is **just wording**:
-
-* In the **preprocessing cleanup** `else` block you still print:
-
-  > `use --cleanup-preprocessing to enable`
-
-  but now it’s controlled by `--skip-preprocessing-cleanup`. So change that message to:
-
-  > `Skipping preprocessing cleanup (--skip-preprocessing-cleanup).`
-
-* Same for **GTDB cleanup** else message: it still mentions `--cleanup-gtdb-bams`—should be `--skip-gtdb-cleanup`.
-
-* Same for **euk cleanup** else message: it mentions `--cleanup-mapping-bams`—should be `--skip-euk-cleanup`.
-
-Everything else in the snippet you posted looks good.
-
----
-
-Below is your README with the gaps filled **while keeping your structure and wording as intact as possible**, and adding practical “how to run” guidance (flags, resuming, cleanup behavior, logs, expected outputs).
-
----
-
 # Holi tutorial: from clone to running the prefilter pipeline
 
 This guide explains how to:
@@ -592,7 +570,3 @@ vim config.yml
 
 ./holi_prefilter.sh config.yml sample.list --skip-preprocessing
 ```
-
----
-
-If you want, I can also add a tiny “**resume recipes**” block (e.g., “I have `.comp.bam` only”, “I have `.comp.filtered.bam` only”, etc.)—but the above already covers the common restart points with minimal changes to your original README.
