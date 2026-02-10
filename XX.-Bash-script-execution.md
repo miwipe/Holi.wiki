@@ -32,6 +32,11 @@ This guide explains how to:
 
 This is helpful for restarting mid-script without having to comment out earlier sections.
 
+** Other neat new features **
+* the script runs paired-end data mode by default (parses collapsed reads only), but can also run single-end more. 
+* You can run singe-end mode with:
+  * `--single-end` 
+ 
 ---
 
 # 1) Clone the repo into your working folder
