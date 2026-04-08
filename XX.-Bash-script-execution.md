@@ -37,7 +37,7 @@ Stage | Name | Description | Key output
 <hr>
 <h3>7.8 Common use cases</h3>
 <p>Run everything from scratch:</p>
-<pre><code class="language-bash">./holi_prefilter.sh config.yml sample.list
+<pre><code class="language-bash">./holi.sh config.yml sample.list
 </code></pre>
 <p>Resume after a crash (auto-detection handles this automatically):</p>
 <pre><code class="language-bash">./holi.sh config.yml sample.list
