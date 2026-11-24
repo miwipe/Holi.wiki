@@ -1,89 +1,111 @@
-<html><head></head><body><h1>Holi tutorial: from clone to running the pipeline</h1>
-<p>This guide explains how to:</p>
-<ol>
-<li>Clone the Holi repo into your working folder</li>
-<li>Create the holi conda environment from <code>holi.yml</code></li>
-<li>Create <code>sample.list</code> with your sample names</li>
-<li>Run long jobs safely (screen, tmux, nohup, Slurm)</li>
-<li>Set up <code>config.yml</code> with correct paths to folders, databases, and taxonomies</li>
-<li>Test that all tools are installed and print versions</li>
-<li>Run <code>holi_prefilter.sh</code> with different options and understand why you would use them</li>
-</ol>
-<hr>
-<h2>What Holi does (high level)</h2>
-<p>The pipeline runs in 8 stages:</p>
+## Run Holi from a fresh checkout
 
-Stage | Name | Description | Key output
--- | -- | -- | --
-1 | Preprocessing | fastp merge + trim → vsearch duplicate removal → sga low-complexity filter | <sample>.ppm.vs.d4.fq.gz
-2 | GTDB mapping | bowtie2 to 7 GTDB chunks → sort → merge | MICROB_OUT/<sample>.gtdb.merged.bam
-3 | Microbial split | getRTax or metaDMG LCA → bacterial + eukaryotic FASTQs | EUK_OUT/<sample>.euk.fastq.gz
-4 | Euk mapping | bowtie2 to euk DB parts + mito + phyNor + core_nt + plastid | EUK_OUT/<sample>.pla.bam (last DB mapped)
-5 | Compress/merge | compress mapping BAMs → sort → merge | EUK_OUT/<sample>.comp.bam
-6 | BAM filtering | Unicorn: alnfilt → refstats → bamstats | EUK_OUT/<sample>.comp.filtered.bam
-7 | metaDMG | LCA → dfit → aggregate | EUK_OUT/<sample>.sort.comp.filtered.agg.stat.gz
-8 | Unicorn taxstats | Per-taxID stats at family, genus, and species rank | EUK_OUT/<sample>.comp.filtered.species.taxstats
+Holi takes a configuration file and a sample list. Run it from your project working directory, where it writes the preprocessing FASTQs and fastp reports. The examples below use the Holi repository root as that directory.
 
+### 1. Clone the repository and set up the environment
 
-<hr>
-<h3>7.7 The Unicorn filtering workflow (stage 6)</h3>
-<p>Stage 6 runs a three-step Unicorn pipeline:</p>
-<ol>
-<li><strong>alnfilt</strong> — alignment-level filtering (<code>--minani 93–100</code>, <code>--mode ALLTOP</code>)</li>
-<li><strong>refstats</strong> — reference statistics filtering (reads from <code>alnfilt</code> output)</li>
-<li><strong>bamstats</strong> — final BAM statistics and output of <code>comp.filtered.bam</code></li>
-</ol>
-<p>This is the only filtering method available. The output of stage 6 is <code>EUK_OUT/&lt;sample&gt;.comp.filtered.bam</code>.</p>
-<hr>
-<h3>7.8 Common use cases</h3>
-<p>Run everything from scratch:</p>
-<pre><code class="language-bash">./holi.sh config.yml sample.list
-</code></pre>
-<p>Resume after a crash (auto-detection handles this automatically):</p>
-<pre><code class="language-bash">./holi.sh config.yml sample.list
-</code></pre>
-<p>Rerun only metaDMG and taxstats on existing filtered BAMs:</p>
-<pre><code class="language-bash">./holi.sh config.yml sample.list --from-stage 7
-</code></pre>
-<p>Run only preprocessing and GTDB mapping, then stop:</p>
-<pre><code class="language-bash">./holi.sh config.yml sample.list --to-stage 2
-</code></pre>
-<p>Run single-end data, keep all intermediates, skip metaDMG:</p>
-<pre><code class="language-bash">./holi.sh config.yml sample.list --single-end --skip-preprocessing-cleanup --skip-gtdb-cleanup --skip-euk-cleanup --to-stage 6
-</code></pre>
-<hr>
-<h2>8) Common pitfalls and fixes</h2>
-<h3>Wrong environment or PATH contamination</h3>
-<pre><code class="language-bash">echo "$CONDA_DEFAULT_ENV"
-which bowtie2 samtools
-</code></pre>
-<h3>Config keys not found due to indentation</h3>
-<p>Keys must start at column 1. <code>  THREADS: 12</code> will not be parsed — use <code>THREADS: 12</code>.</p>
-<h3>Options placement</h3>
-<p>Options must come after the two required positional arguments:</p>
-<pre><code class="language-bash">./holi.sh config.yml sample.list --skip-preprocessing   # correct
-./holi.sh --skip-preprocessing config.yml sample.list   # wrong
-</code></pre>
-<h3>Oversubscribing CPUs</h3>
-<p>Total CPU use ≈ <code>THREADSP * THREADS</code>. If jobs are slow or the node is overloaded, reduce <code>THREADSP</code> first.</p>
-<h3>FASTQ discovery problems</h3>
-<pre><code class="language-bash">sample=$(head -n 1 sample.list)
-ls "${INPATH}/${sample}"*R1*.fastq.gz
-ls "${INPATH}/${sample}"*R2*.fastq.gz
-</code></pre>
-<hr>
-<h2>9) Quick start command sequence</h2>
-<pre><code class="language-bash">git clone https://github.com/miwipe/Holi.git
+```bash
+git clone https://github.com/miwipe/Holi.git
 cd Holi
 
-conda env create -f holi.yml
+conda env create -f bin/holi.yml
 conda activate holi
 
-ls /path/to/fastq/*R1*.fastq.gz | awk -F'/' '{print $NF}' | cut -f1 -d_ | sort -u &gt; sample.list
+cp bin/config.yml config.yml
+```
 
-vim config.yml
+Check which executables your shell finds and confirm that Unicorn supports the Stage 8 multi-rank command.
 
-./test_tools_safe.sh
+```bash
+command -v bowtie2 samtools parallel fastp vsearch sga seqtk unicorn metaDMG-cpp
+bowtie2 --version
+samtools --version
+unicorn taxstats --help 2>&1 | grep -F -- '--ranks'
+```
 
-./holi_prefilter.sh config.yml sample.list
-</code></pre></body></html>
+Stage 8 uses the `unicorn` executable on `PATH`. Some earlier stages call site-specific executables by absolute path. If you run outside the original cluster, check those paths in `bin/holi.sh` and use compatible local builds. [Holi environment](https://github.com/miwipe/Holi/blob/main/bin/holi.yml) · [Unicorn taxstats documentation](https://github.com/GeoGenetics/unicorn/blob/dev2/README.md#taxstats)
+
+### 2. Configure paths and prepare the sample list
+
+Edit `config.yml` before running. Set `INPATH` to the raw FASTQ directory and set `RESULT_PATH`, `MICROB_OUT`, `EUK_OUT`, `LOGS`, `LOG_FILE`, and `TMP` for your project. Update the `DB_PATH*` and `TAX_PATH*` values to match your reference indexes, taxonomy files, and accession maps.
+
+Write config keys at the start of each line in `KEY: value` format. Put comments on separate lines.
+
+Create `sample.list` with one sample ID per line and no header.
+
+```text
+LIB001
+LIB002
+```
+
+By default, Holi looks for `<sample>*R1*.fastq.gz` and `<sample>*R2*.fastq.gz` under `INPATH`. Use sample IDs that match one file per mate. With `--single-end`, Holi expects exactly one file matching `*_<sample>_*R1*_001.fastq.gz`. [3. Data Preprocessing QC](https://github.com/miwipe/Holi/wiki/3.-Data-Preprocessing-QC)
+
+### 3. Start the pipeline
+
+Pass the config and sample list first, followed by any options.
+
+```bash
+bash bin/holi.sh config.yml sample.list
+```
+
+For single-end reads, add `--single-end`. For microbial splitting with metaDMG instead of the default getRTax method, add `--lca-assignment`.
+
+## Pipeline stages and outputs
+
+| Stage | What Holi runs | Main outputs |
+| --- | --- | --- |
+| 1 | fastp trimming and paired-end merging, vsearch deduplication, then SGA low-complexity filtering | `<sample>.ppm.vs.d4.fq.gz` and `<sample>.fastp.report.html` in the working directory |
+| 2 | Bowtie2 mapping against seven microbial reference chunks, followed by coordinate sorting and merging | `$MICROB_OUT/<sample>.gtdb.merged.bam` |
+| 3 | Microbial read splitting with getRTax or metaDMG LCA | `$MICROB_OUT/<sample>.bact_reads.fq.gz` and `$EUK_OUT/<sample>.euk.fastq.gz` |
+| 4 | Bowtie2 mapping against the eukaryotic catalog, mitochondria, phyloNorway, core nucleotide, and plastid references | Per-reference-set BAMs under `$EUK_OUT` |
+| 5 | Compact BAM headers, sort alignments by read name, and merge | `$EUK_OUT/<sample>.comp.bam` |
+| 6 | Unicorn `alnfilt` and `refstats` | `$EUK_OUT/<sample>.alnfilt.bam`, `<sample>.alnfilt.unicorn.bam`, and `<sample>.comp.unicorn.refstats` |
+| 7 | metaDMG `lca`, `dfit`, and `aggregate` | `$EUK_OUT/<sample>.sort.comp.filtered.agg.stat.gz` |
+| 8 | Coordinate-sort the filtered BAM and run Unicorn `taxstats --ranks family,genus,species` in one pass | `$EUK_OUT/<sample>.comp.filtered.<rank>.tsv.gz` and `<sample>.comp.filtered.<rank>.readlengths.tsv.gz` for each rank |
+
+Stage 6 uses `ALLTOP` and an ANI range of 93–100% by default. Stages 7 and 8 both read `<sample>.alnfilt.bam` and sort it for their respective tools. Set `TAXSTATS_ACC2TAX` in the shell to use a prebuilt plain or gzip accession map for Stage 8. [5. Taxonomic Classification](https://github.com/miwipe/Holi/wiki/5.-Taxonomic-Classification)
+
+## Resume, rerun, or stop at a stage
+
+With no start-stage option, Holi checks the expected outputs for every sample and starts at the first stage it considers incomplete. Use `--from-stage N` or `--force-stage N` to start explicitly at stage `N`. Use `--to-stage N` to set the last stage, inclusive.
+
+### Rerun metaDMG and taxstats
+
+Run from Stage 7 when `<sample>.comp.bam` and `<sample>.alnfilt.bam` already exist for every sample.
+
+```bash
+bash bin/holi.sh config.yml sample.list --from-stage 7 \
+  --skip-preprocessing-cleanup --skip-gtdb-cleanup --skip-euk-cleanup
+```
+
+### Rerun taxstats only
+
+Use this to regenerate the rank-level tables with the new multi-rank command. It requires the same existing BAMs.
+
+```bash
+bash bin/holi.sh config.yml sample.list --force-stage 8 \
+  --skip-preprocessing-cleanup --skip-gtdb-cleanup --skip-euk-cleanup
+```
+
+Stage 8’s resume check accepts gzip and plain-text copies of its six tables, as well as complete sets of legacy `.taxstats` tables. The skip flag for Stage 8 is `--skip-unicorn-tidstats`.
+
+### Run single-end data through Stage 6 and retain intermediates
+
+```bash
+bash bin/holi.sh config.yml sample.list --single-end --to-stage 6 \
+  --skip-preprocessing-cleanup --skip-gtdb-cleanup --skip-euk-cleanup
+```
+
+### Current resume checks
+
+- **Stage 6 auto-detection** looks for `<sample>.comp.filtered.bam`, while Stage 6 writes `<sample>.alnfilt.bam` and `<sample>.alnfilt.unicorn.bam`. If the Stage 6 outputs are present and you want to continue downstream, start explicitly at Stage 7 or 8.
+- **The merged BAM check** requires `<sample>.comp.bam` for every sample even when Stage 5 is skipped. This also affects a fresh run with `--to-stage` below 5. For standalone preprocessing or microbial mapping, use the commands on the corresponding wiki pages.
+- **`--storage-friendly`** can remove `<sample>.comp.bam` after Stage 6. Keep this BAM if you plan to use the downstream rerun commands above.
+
+## Run long jobs
+
+On a workstation, use `tmux` or `screen` to keep the session running after disconnecting. On Slurm, submit `bash bin/holi.sh config.yml sample.list` from a batch script that starts in your Holi working directory and activates the `holi` environment. Set the CPU, memory, and wall-time requests for your project and cluster.
+
+For mapping stages, `THREADSP × THREADS` is a starting estimate for CPU use. Some tools use their own thread settings, and concurrent sorting or taxonomy jobs can also increase memory and scratch-space use. Check the per-sample logs in `LOGS` if a stage fails. [Slurm batch submission](https://slurm.schedmd.com/sbatch.html)
+
+For the separate production Butteracid Slurm launcher and QC workflow, see [6.1 Butteracid QC](https://github.com/miwipe/Holi/wiki/6.1-Postprocessing-pipeline%3A-Butteracid-%E2%80%90-QC-%28under-active-development%29).
